@@ -62,7 +62,7 @@ export const en: Record<TKey, string> = {
   ex_monthly: 'Every month',
   ex_once_bill: 'Once',
   ts_title: 'Work schedule',
-  ts_hint: 'Hours of each shift from «I have arrived» and «Finish shift». • — shift on now, ? — not closed.',
+  ts_hint: 'Hours of each shift from «I have arrived» and «Finish shift». • — shift on now, ? — not closed, red hours — over 18 h (closed only next morning, check it).',
   ts_admin: 'Administrator',
   ts_shifts: 'Shifts',
   ts_hours: 'Hours',

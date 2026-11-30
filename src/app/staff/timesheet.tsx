@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { StaffAccent } from '@/components/member-result';
@@ -14,6 +14,9 @@ const ALMATY = 5 * 3600000;
 const DAY = 86400000;
 const now = () => Date.now();
 const MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+// a shift this long was left open overnight and closed the next morning
+const LONG = 18 * 3600000;
+const CELL = 36;
 const hours = (ms: number) => Math.round(ms / 360000) / 10;
 
 /** The month's timesheet, like the paper «график работы»: one line per administrator, one column per day, the hours of
@@ -25,6 +28,7 @@ export default function StaffTimesheet() {
   const [back, setBack] = useState(0); // 0 = this month, 1 = the one before …
   const [club, setClub] = useState(staff?.clubId ?? 'all');
   const [shifts, setShifts] = useState<Shift[] | null>(null);
+  const days$ = useRef<ScrollView>(null);
 
   const d = new Date(now() + ALMATY);
   const y = d.getUTCFullYear();
@@ -119,35 +123,54 @@ export default function StaffTimesheet() {
           <T type="small" color={Colors.textMuted}>{t('rep_shifts_none')}</T>
         ) : (
           <>
-            <ScrollView horizontal showsHorizontalScrollIndicator>
-              <View style={styles.table}>
+            {/* names and totals stay put; only the days scroll sideways */}
+            <View style={styles.table}>
+              <View>
+                <T type="small" style={[styles.name, styles.head]}>{t('ts_admin')}</T>
+                {rows.map((r) => (
+                  <T key={r.name} type="small" style={styles.name} numberOfLines={1}>{r.name}</T>
+                ))}
+              </View>
+              <ScrollView
+                horizontal
+                ref={days$}
+                style={{ flex: 1 }}
+                onContentSizeChange={() => back === 0 && days$.current?.scrollTo({ x: Math.max(0, d.getUTCDate() - 5) * CELL, animated: false })}>
+                <View>
+                  <View style={styles.tr}>
+                    {Array.from({ length: days }, (_, i) => {
+                      const wd = new Date(from + ALMATY + i * DAY).getUTCDay();
+                      return (
+                        <T key={i} type="small" style={[styles.c, styles.head, (wd === 0 || wd === 6) && styles.weekend]}>
+                          {i + 1}
+                        </T>
+                      );
+                    })}
+                  </View>
+                  {rows.map((r) => (
+                    <View key={r.name} style={styles.tr}>
+                      {r.cells.map((c, i) => (
+                        <T key={i} type="small" style={[styles.c, c ? styles.on : null, (c === 'forgot' || (typeof c === 'number' && c > LONG)) && styles.bad]}>
+                          {cell(c)}
+                        </T>
+                      ))}
+                    </View>
+                  ))}
+                </View>
+              </ScrollView>
+              <View>
                 <View style={styles.tr}>
-                  <T type="small" style={[styles.name, styles.head]}>{t('ts_admin')}</T>
-                  {Array.from({ length: days }, (_, i) => {
-                    const wd = new Date(from + ALMATY + i * DAY).getUTCDay();
-                    return (
-                      <T key={i} type="small" style={[styles.c, styles.head, (wd === 0 || wd === 6) && styles.weekend]}>
-                        {i + 1}
-                      </T>
-                    );
-                  })}
                   <T type="small" style={[styles.sum, styles.head]}>{t('ts_shifts')}</T>
                   <T type="small" style={[styles.sum, styles.head]}>{t('ts_hours')}</T>
                 </View>
                 {rows.map((r) => (
                   <View key={r.name} style={styles.tr}>
-                    <T type="small" style={styles.name} numberOfLines={1}>{r.name}</T>
-                    {r.cells.map((c, i) => (
-                      <T key={i} type="small" style={[styles.c, c ? styles.on : null, c === 'forgot' && { color: Colors.danger }]}>
-                        {cell(c)}
-                      </T>
-                    ))}
                     <T type="small" style={[styles.sum, { fontWeight: '800' }]}>{r.n}</T>
                     <T type="small" style={[styles.sum, { fontWeight: '800' }]}>{String(hours(r.ms)).replace('.', ',')}</T>
                   </View>
                 ))}
               </View>
-            </ScrollView>
+            </View>
             <Button title={t('stk_xlsx')} icon="download-outline" size="sm" variant="secondary" onPress={exportXlsx} />
           </>
         )}
@@ -156,16 +179,17 @@ export default function StaffTimesheet() {
   );
 }
 
-const line = { borderRightWidth: 1, borderBottomWidth: 1, borderColor: Colors.border, paddingVertical: 6, textAlign: 'center' as const };
+const line = { borderRightWidth: 1, borderBottomWidth: 1, borderColor: Colors.border, height: 34, lineHeight: 33, textAlign: 'center' as const };
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: Colors.background },
   body: { padding: Spacing.three, gap: Spacing.two, paddingBottom: Spacing.six },
-  table: { borderTopWidth: 1, borderLeftWidth: 1, borderColor: Colors.border, borderRadius: Radius.sm, backgroundColor: Colors.surface },
+  table: { flexDirection: 'row', borderTopWidth: 1, borderLeftWidth: 1, borderColor: Colors.border, borderRadius: Radius.sm, backgroundColor: Colors.surface, overflow: 'hidden' },
   tr: { flexDirection: 'row' },
-  name: { ...line, width: 120, textAlign: 'left', paddingHorizontal: 6 },
-  c: { ...line, width: 34 },
-  sum: { ...line, width: 52 },
+  name: { ...line, width: 92, textAlign: 'left', paddingHorizontal: 6 },
+  c: { ...line, width: CELL },
+  sum: { ...line, width: 48 },
   head: { fontWeight: '800', backgroundColor: 'rgba(217,100,58,0.12)' },
   weekend: { color: StaffAccent },
   on: { fontWeight: '700' },
+  bad: { color: Colors.danger, backgroundColor: 'rgba(220,38,38,0.08)' },
 });
