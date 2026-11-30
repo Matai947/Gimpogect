@@ -59,6 +59,8 @@ export const kk: Record<TKey, string> = {
   adm_codes_hint: 'Әкімшінің жанындағы «Өзгерту» батырмасын басыңыз: атын және кодын (6–8 сан) өзгертуге болады. Ескі код бірден жарамсыз болады',
   promo_push: 'Клиенттерге телефонға хабарлама жіберу',
   promo_push_code: 'Промокод {code}',
+  ex_monthly: 'Ай сайын',
+  ex_once_bill: 'Бір рет',
   trainer_quals: 'Біліктілігі',
   dark_mode: 'Қараңғы фон',
   stk_tab: 'Қойма',

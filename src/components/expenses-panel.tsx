@@ -17,7 +17,7 @@ const shiftMonth = (m: string, d: number) => {
 };
 const digits = (s: string) => Number(s.replace(/\D/g, '')) || 0;
 
-type Form = { kind: 'tpl'; id?: string; clubId?: string; title: string; amount: string; day: string } | { kind: 'pay'; tpl?: ExpenseTpl; title: string; amount: string; method: 'cash' | 'noncash'; note: string };
+type Form = { kind: 'tpl'; id?: string; clubId?: string; title: string; amount: string; day: string; once?: boolean } | { kind: 'pay'; tpl?: ExpenseTpl; title: string; amount: string; method: 'cash' | 'noncash'; note: string };
 
 /**
  * The club's expenses by month: the must-pays (rent, utilities, salaries) with paid / not yet, and one-off expenses.
@@ -48,7 +48,11 @@ export function ExpensesPanel({ accent, owner }: { accent: string; owner?: boole
 
   const inClub = (id: string) => club === 'all' || id === club;
   const v = useMemo(() => {
-    const tpls = (data?.templates ?? []).filter((x) => inClub(x.clubId) && (!x.at || monthOf(x.at) <= month)).sort((a, b) => a.day - b.day);
+    // a one-time bill stays «paid» in the month it was paid and is not asked for again after it
+    const paidIn = (id: string) => (data?.payments ?? []).filter((p) => p.tplId === id).reduce<string | null>((m, p) => (!m || p.month < m ? p.month : m), null);
+    const tpls = (data?.templates ?? [])
+      .filter((x) => inClub(x.clubId) && (!x.at || monthOf(x.at) <= month) && !(x.once && (paidIn(x.id) ?? '9999') < month))
+      .sort((a, b) => a.day - b.day);
     const pays = (data?.payments ?? []).filter((x) => x.month === month && inClub(x.clubId)).sort((a, b) => b.ts - a.ts);
     const paidOf = (id: string) => pays.filter((p) => p.tplId === id);
     const planned = tpls.reduce((n, x) => n + x.amount, 0);
@@ -69,7 +73,7 @@ export function ExpensesPanel({ accent, owner }: { accent: string; owner?: boole
     setBusy(true);
     const ok =
       form.kind === 'tpl'
-        ? await saveExpenseTpl(staffCode, { id: form.id, clubId, title: form.title.trim(), amount: digits(form.amount), day: digits(form.day) || 1 })
+        ? await saveExpenseTpl(staffCode, { id: form.id, clubId, title: form.title.trim(), amount: digits(form.amount), day: digits(form.day) || 1, once: !!form.once })
         : await payExpense(staffCode, { clubId, month, tplId: form.tpl?.id, title: form.title.trim(), amount: digits(form.amount), method: form.method, note: form.note.trim() });
     setBusy(false);
     if (!ok) return setMsg({ text: t('cash_fail'), bad: true });
@@ -190,7 +194,7 @@ export function ExpensesPanel({ accent, owner }: { accent: string; owner?: boole
                 </T>
               </View>
               {!paid.length ? <Button title={t('ex_pay')} size="sm" onPress={() => setForm({ kind: 'pay', tpl: x, title: x.title, amount: String(x.amount), method: 'noncash', note: '' })} style={{ backgroundColor: accent, paddingHorizontal: 12 }} /> : null}
-              <Pressable onPress={() => setForm({ kind: 'tpl', id: x.id, clubId: x.clubId, title: x.title, amount: String(x.amount), day: String(x.day) })} hitSlop={8}>
+              <Pressable onPress={() => setForm({ kind: 'tpl', id: x.id, clubId: x.clubId, title: x.title, amount: String(x.amount), day: String(x.day), once: x.once })} hitSlop={8}>
                 <Ionicons name="create-outline" size={18} color={Colors.textMuted} />
               </Pressable>
             </View>
@@ -263,6 +267,12 @@ export function ExpensesPanel({ accent, owner }: { accent: string; owner?: boole
           </T>
           {form.kind === 'tpl' || !form.tpl ? <TextInput value={form.title} onChangeText={(x) => setForm({ ...form, title: x })} placeholder={t('ex_title_ph')} placeholderTextColor={Colors.textMuted} maxLength={60} style={styles.input} /> : null}
           <TextInput value={form.amount} onChangeText={(x) => setForm({ ...form, amount: x.replace(/\D/g, '') })} placeholder={t('cash_amount_ph')} placeholderTextColor={Colors.textMuted} keyboardType="number-pad" style={styles.input} />
+          {form.kind === 'tpl' ? (
+            <ChipRow>
+              <Chip label={t('ex_monthly')} active={!form.once} onPress={() => setForm({ ...form, once: false })} />
+              <Chip label={t('ex_once_bill')} active={!!form.once} onPress={() => setForm({ ...form, once: true })} />
+            </ChipRow>
+          ) : null}
           {form.kind === 'tpl' ? (
             <TextInput value={form.day} onChangeText={(x) => setForm({ ...form, day: x.replace(/\D/g, '').slice(0, 2) })} placeholder={t('ex_day_ph')} placeholderTextColor={Colors.textMuted} keyboardType="number-pad" style={styles.input} />
           ) : (
