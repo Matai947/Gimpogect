@@ -59,7 +59,11 @@ export default function StaffTimesheet() {
       if (s.end) {
         r.ms += s.end - s.start;
         r.cells[i] = (typeof c === 'number' ? c : 0) + (s.end - s.start);
-      } else if (!c || (c === 'forgot' && !s.auto)) r.cells[i] = s.auto ? 'forgot' : 'open';
+      } else {
+        // never closed: still on only if it began within the last day, else forgotten
+        const on = !s.auto && now() - s.start < 20 * 3600000;
+        if (!c || (c === 'forgot' && on)) r.cells[i] = on ? 'open' : 'forgot';
+      }
       by.set(k, r);
     }
     // shifts = days worked, not presses of the button
