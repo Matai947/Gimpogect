@@ -50,13 +50,16 @@ export default function StaffTimesheet() {
       const k = s.staff.trim().toLowerCase();
       const r = by.get(k) ?? { name: s.staff.trim(), cells: Array(days).fill(0), n: 0, ms: 0 };
       const i = Math.floor((s.start - from) / DAY);
-      r.n += 1;
+      const c = r.cells[i];
+      // a day's hours win over a press of «Я пришёл» that was never closed (pressed twice, a phone changed)
       if (s.end) {
         r.ms += s.end - s.start;
-        if (typeof r.cells[i] === 'number') r.cells[i] = (r.cells[i] as number) + (s.end - s.start);
-      } else r.cells[i] = s.auto ? 'forgot' : 'open';
+        r.cells[i] = (typeof c === 'number' ? c : 0) + (s.end - s.start);
+      } else if (!c || (c === 'forgot' && !s.auto)) r.cells[i] = s.auto ? 'forgot' : 'open';
       by.set(k, r);
     }
+    // shifts = days worked, not presses of the button
+    for (const r of by.values()) r.n = r.cells.filter(Boolean).length;
     return [...by.values()].sort((a, b) => a.name.localeCompare(b.name));
   }, [shifts, from, to, days, club]);
 
