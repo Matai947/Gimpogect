@@ -1580,6 +1580,29 @@ async function handler(req, res) {
       await sb(`settings?key=eq.exptpl:${id}`, { method: 'DELETE', headers: { prefer: 'return=minimal' } });
       return res.status(200).json({ ok: true });
     }
+    /* ---- staff who do not use the till (cleaners and the like): a 2/2 roster the manager keeps; a day can be flipped ---- */
+    const DATE = /^\d{4}-\d{2}-\d{2}$/;
+    if (req.method === 'GET' && op === 'roster') {
+      if (!manages()) return res.status(403).json({ error: 'manager only' });
+      return res.status(200).json({ people: (await pageAll('settings?select=data&key=like.roster:*')).map((r) => r.data) });
+    }
+    if (req.method === 'POST' && op === 'roster-save') {
+      if (!manages()) return res.status(403).json({ error: 'manager only' });
+      const name = str(body.name, 40);
+      const job = str(body.job, 30);
+      const id = /^\d{13}[a-z0-9]{3}$/.test(String(body.id)) ? body.id : newId();
+      const flip = Array.isArray(body.flip) ? [...new Set(body.flip.filter((x) => DATE.test(String(x))))].slice(-400) : [];
+      if (!plainText(name) || /[<>]/.test(job) || !DATE.test(String(body.start)) || !(await validClub(body.clubId))) return res.status(400).json({ error: 'bad data' });
+      await sb('settings?on_conflict=key', { method: 'POST', headers: { prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ key: 'roster:' + id, data: { id, clubId: body.clubId, name, job, start: body.start, flip } }) });
+      return res.status(200).json({ ok: true, id });
+    }
+    if (req.method === 'POST' && op === 'roster-del') {
+      if (!manages()) return res.status(403).json({ error: 'manager only' });
+      const id = str(body.id, 20);
+      if (!/^\d{13}[a-z0-9]{3}$/.test(id)) return res.status(400).json({ error: 'bad id' });
+      await sb(`settings?key=eq.roster:${id}`, { method: 'DELETE', headers: { prefer: 'return=minimal' } });
+      return res.status(200).json({ ok: true });
+    }
     // A payment: of a must-pay for a month (tplId + month) or a one-off expense. Cash or non-cash.
     if (req.method === 'POST' && op === 'exp-pay') {
       if (!manages() && !isAcc) return res.status(403).json({ error: 'manager only' });

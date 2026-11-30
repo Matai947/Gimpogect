@@ -169,6 +169,15 @@ const call = (op, body) => send('POST', op, body, { 'x-code': 'owner-test' });
   assert.equal((await asBoss('admin-save', { name: 'Новый', code: '666666' })).code, 403, 'the manager added an admin');
   assert.equal((await asBoss('admin-del', { id: desk })).code, 403, 'the manager removed an admin');
   console.log('ok: the manager changes only ordinary admins\' codes');
+
+  // the 2/2 roster: the manager keeps it, an admin cannot
+  const person = { clubId: 'c1', name: 'Гульнара', job: 'Уборщица', start: '2026-12-01', flip: ['2026-12-03', 'bad'] };
+  const saved = await asBoss('roster-save', person);
+  assert.equal(saved.code, 200, JSON.stringify(saved));
+  assert.deepEqual(settings.get('roster:' + saved.d.id).flip, ['2026-12-03'], 'a bad date got into the roster');
+  assert.equal((await send('POST', 'roster-save', person, { 'x-code': await token('333333') })).code, 403, 'an admin changed the roster');
+  assert.equal((await asBoss('roster-save', { ...person, start: '1.12' })).code, 400, 'a roster without a first day');
+  console.log('ok: the manager keeps the 2/2 roster');
 })().catch((e) => {
   console.error(e.message);
   process.exit(1);
