@@ -49,6 +49,7 @@ export default function StaffLayout() {
       <Tabs.Screen name="stock" options={{ href: side(), title: t('stk_tab'), tabBarIcon: (p: IconProps) => <TabIcon name="clipboard" outline="clipboard-outline" {...p} /> }} />
       <Tabs.Screen name="product-edit" options={{ href: null }} />
       <Tabs.Screen name="settings" options={{ href: null }} />
+      <Tabs.Screen name="timesheet" options={{ href: null }} />
     </Tabs>
   );
 }

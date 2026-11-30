@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
-import { Platform, Pressable, ScrollView, Share, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { StaffAccent } from '@/components/member-result';
 import { StaffHeader } from '@/components/staff-header';
@@ -9,7 +9,7 @@ import { Colors, Radius, Spacing } from '@/constants/theme';
 import { clubById, clubs, formatPrice } from '@/data/mock';
 import { hasCode, type Product } from '@/data/shop';
 import { fetchRevisions, stockRevision, type Revision } from '@/lib/api';
-import { makeXlsx } from '@/lib/xlsx';
+import { saveExcel } from '@/lib/xlsx';
 import { clubStock, useApp, useCanManage, useCatalog, useI18n } from '@/store/app-context';
 
 const ALMATY = 5 * 3600000;
@@ -17,16 +17,6 @@ const ALMATY = 5 * 3600000;
 const today = () => Date.now();
 const dmy = (ts: number) => new Date(ts + ALMATY).toISOString().slice(0, 10).split('-').reverse().join('.');
 const hm = (ts: number) => new Date(ts + ALMATY).toISOString().slice(11, 16);
-
-/** Downloads a real Excel table (.xlsx); a phone app without downloads gets the rows as text to share. */
-function saveExcel(name: string, sheet: string, rows: Parameters<typeof makeXlsx>[1], widths: number[], header = 2) {
-  if (Platform.OS !== 'web') return void Share.share({ message: rows.map((r) => r.map((c) => (c !== null && typeof c === 'object' ? c.v : c) ?? '').join(' | ')).join('\n') });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([makeXlsx(sheet, rows, { header, widths })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-}
 
 const revSums = (r: Revision) =>
   r.lines.reduce(

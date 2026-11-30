@@ -1,3 +1,5 @@
+import { Platform, Share } from 'react-native';
+
 /**
  * A real Excel file (.xlsx) from rows: a bold header row, set column widths, the header frozen.
  * An .xlsx is a zip of a few XML files; they are stored uncompressed, so no library is needed.
@@ -114,3 +116,14 @@ export function makeXlsx(sheet: string, rows: Cell[][], opts: { header?: number;
     ['xl/worksheets/sheet1.xml', sheetXml(rows, opts.header ?? 0, opts.widths ?? [])],
   ]);
 }
+
+/** Downloads a real Excel table (.xlsx); a phone app without downloads gets the rows as text to share. */
+export function saveExcel(name: string, sheet: string, rows: Parameters<typeof makeXlsx>[1], widths: number[], header = 2) {
+  if (Platform.OS !== 'web') return void Share.share({ message: rows.map((r) => r.map((c) => (c !== null && typeof c === 'object' ? c.v : c) ?? '').join(' | ')).join('\n') });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([makeXlsx(sheet, rows, { header, widths })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
