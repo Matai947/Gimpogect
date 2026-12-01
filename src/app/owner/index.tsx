@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Line, Path, Stop, LinearGradient as SvgGradient } from 'react-native-svg';
 
 import { OwnerAccent, OwnerHeader } from '@/components/owner-header';
+import { OneFitPayEditor } from '@/components/onefit-pay';
 import { OneFitStat } from '@/components/onefit-stat';
 import { ExpensesPanel } from '@/components/expenses-panel';
 import { StaffToday } from '@/components/staff-today';
@@ -278,6 +279,7 @@ export default function OwnerOverview() {
 
         <StaffToday accent={OwnerAccent} />
         <OneFitStat accent={OwnerAccent} />
+        <OneFitPayEditor accent={OwnerAccent} />
       </ScrollView>
     </View>
   );

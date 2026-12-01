@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { StaffAccent, hm } from '@/components/member-result';
 import { ExpensesPanel } from '@/components/expenses-panel';
 import { DayVisitors } from '@/components/day-visitors';
+import { OneFitPayEditor } from '@/components/onefit-pay';
 import { PeriodSummary } from '@/components/period-summary';
 import { PushPanel } from '@/components/push-panel';
 import { StaffHeader } from '@/components/staff-header';
@@ -39,6 +40,7 @@ export default function StaffTodayScreen() {
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         {canManage ? <DayVisitors accent={StaffAccent} /> : null}
         {canManage ? <PeriodSummary accent={StaffAccent} pick money /> : null}
+        {canManage ? <OneFitPayEditor accent={StaffAccent} /> : null}
         {canManage ? <ExpensesPanel accent={StaffAccent} /> : null}
         {canManage ? <PushPanel accent={StaffAccent} /> : null}
         <View style={styles.grid}>

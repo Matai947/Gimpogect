@@ -173,6 +173,10 @@ export type Expense = { id: string; ts: number; clubId: string; month: string; d
 export const fetchExpenses = async (code: string) => (await call<{ templates: ExpenseTpl[]; payments: Expense[] }>('expenses', { code })) ?? null;
 export const saveExpenseTpl = (code: string, b: { id?: string; clubId: string; title: string; amount: number; day: number; once?: boolean }) => call<{ ok: true; id: string }>('exp-tpl-save', { method: 'POST', code, body: b });
 export const deleteExpenseTpl = (code: string, id: string) => call<{ ok: true }>('exp-tpl-del', { method: 'POST', code, body: { id } });
+/** What 1Fit paid a club for a month (from 1Fit's statement). */
+export type OneFitPay = { clubId: string; month: string; amount: number; by: string; ts: number };
+export const fetchOneFitPays = async (code: string) => (await call<{ pays: OneFitPay[] }>('onefit-pays', { code }))?.pays ?? null;
+export const saveOneFitPay = (code: string, b: { clubId: string; month: string; amount: number }) => call<{ ok: true }>('onefit-pay', { method: 'POST', code, body: b });
 /** Staff outside the till on a 2/2 roster: works two days from `start`, rests two; `flip` days are swapped by hand. */
 export type RosterPerson = { id: string; clubId: string; name: string; job: string; start: string; flip: string[] };
 export const fetchRoster = async (code: string) => (await call<{ people: RosterPerson[] }>('roster', { code }))?.people ?? null;

@@ -1580,6 +1580,21 @@ async function handler(req, res) {
       await sb(`settings?key=eq.exptpl:${id}`, { method: 'DELETE', headers: { prefer: 'return=minimal' } });
       return res.status(200).json({ ok: true });
     }
+    /* ---- what 1Fit paid a club for a month: typed by the manager or the owner from 1Fit's monthly statement ---- */
+    if (req.method === 'GET' && op === 'onefit-pays') {
+      if (!manages() && !isAcc) return res.status(403).json({ error: 'manager only' });
+      return res.status(200).json({ pays: (await pageAll('settings?select=data&key=like.onefitpay:*')).map((r) => r.data) });
+    }
+    if (req.method === 'POST' && op === 'onefit-pay') {
+      if (!manages()) return res.status(403).json({ error: 'manager only' });
+      const month = String(body.month);
+      const amount = int(body.amount, 100000000);
+      if (!/^\d{4}-\d{2}$/.test(month) || amount < 0 || !(await validClub(body.clubId))) return res.status(400).json({ error: 'bad data' });
+      const key = `onefitpay:${month}:${body.clubId}`;
+      if (!amount) await sb(`settings?key=eq.${encodeURIComponent(key)}`, { method: 'DELETE', headers: { prefer: 'return=minimal' } });
+      else await sb('settings?on_conflict=key', { method: 'POST', headers: { prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ key, data: { clubId: body.clubId, month, amount, by: staffName('owner'), ts: Date.now() } }) });
+      return res.status(200).json({ ok: true });
+    }
     /* ---- staff who do not use the till (cleaners and the like): a 2/2 roster the manager keeps; a day can be flipped ---- */
     const DATE = /^\d{4}-\d{2}-\d{2}$/;
     if (req.method === 'GET' && op === 'roster') {

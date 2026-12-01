@@ -178,6 +178,15 @@ const call = (op, body) => send('POST', op, body, { 'x-code': 'owner-test' });
   assert.equal((await send('POST', 'roster-save', person, { 'x-code': await token('333333') })).code, 403, 'an admin changed the roster');
   assert.equal((await asBoss('roster-save', { ...person, start: '1.12' })).code, 400, 'a roster without a first day');
   console.log('ok: the manager keeps the 2/2 roster');
+
+  // 1Fit's monthly payout: the manager types it per club, an admin cannot, 0 removes it
+  assert.equal((await asBoss('onefit-pay', { clubId: 'c1', month: '2026-11', amount: 250000 })).code, 200);
+  assert.equal(settings.get('onefitpay:2026-11:c1').amount, 250000);
+  assert.equal((await send('POST', 'onefit-pay', { clubId: 'c1', month: '2026-11', amount: 1 }, { 'x-code': await token('333333') })).code, 403, 'an admin typed the 1Fit sum');
+  assert.equal((await asBoss('onefit-pay', { clubId: 'c1', month: '11.2026', amount: 5 })).code, 400, 'a bad month');
+  await asBoss('onefit-pay', { clubId: 'c1', month: '2026-11', amount: 0 });
+  assert.equal(settings.get('onefitpay:2026-11:c1'), undefined, '0 did not remove the sum');
+  console.log('ok: the 1Fit payout is typed by the manager');
 })().catch((e) => {
   console.error(e.message);
   process.exit(1);

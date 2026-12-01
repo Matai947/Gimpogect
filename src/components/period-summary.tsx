@@ -5,7 +5,7 @@ import { Chip, ChipRow, Row, T } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { clubs, formatPrice } from '@/data/mock';
 import { groupTotals, saleGroup, saleValue, type Sale } from '@/data/owner';
-import { fetchExpenses, fetchSales, type Expense } from '@/lib/api';
+import { fetchExpenses, fetchOneFitPays, fetchSales, type Expense, type OneFitPay } from '@/lib/api';
 import { useApp, useI18n, useNow, useRawSales } from '@/store/app-context';
 
 const ALMATY = 5 * 3600000;
@@ -37,6 +37,7 @@ export function PeriodSummary({ club: given, accent, pick, money = true }: { clu
   const [toText, setToText] = useState(show(today));
   const [older, setOlder] = useState<Sale[] | null>(null);
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [onefit, setOnefit] = useState<OneFitPay[]>([]);
   const from = parse(fromText);
   const to = parse(toText);
   const ok = !!from && !!to && from <= to;
@@ -55,6 +56,7 @@ export function PeriodSummary({ club: given, accent, pick, money = true }: { clu
     if (!staffCode || !money) return;
     let live = true;
     fetchExpenses(staffCode).then((d) => live && d && setExpenses(d.payments));
+    fetchOneFitPays(staffCode).then((l) => live && l && setOnefit(l));
     return () => {
       live = false;
     };
@@ -84,8 +86,10 @@ export function PeriodSummary({ club: given, accent, pick, money = true }: { clu
     // what the money went on in the period, biggest first
     const byTitle = [...exRows.reduce((m, e) => m.set(e.title, (m.get(e.title) ?? 0) + e.amount), new Map<string, number>()).entries()].sort((a, b) => b[1] - a[1]);
     const spentCash = exRows.filter((e) => e.method === 'cash').reduce((n, e) => n + e.amount, 0);
-    return { revenue, refunds, checks, cash, nonCash, kinds, spent, byTitle, spentCash, given, givenN: discRows.length, days: Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1 };
-  }, [ok, daysBack, older, loaded, club, from, to, expenses]);
+    // what 1Fit paid for a month counts in the period that holds that month's first day
+    const fit = onefit.filter((p) => (club === 'all' || p.clubId === club) && `${p.month}-01` >= from && `${p.month}-01` <= to).reduce((n, p) => n + p.amount, 0);
+    return { fit, revenue, refunds, checks, cash, nonCash, kinds, spent, byTitle, spentCash, given, givenN: discRows.length, days: Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1 };
+  }, [ok, daysBack, older, loaded, club, from, to, expenses, onefit]);
 
   const set = (a: string, b: string) => {
     setFromText(show(a));
@@ -151,6 +155,7 @@ export function PeriodSummary({ club: given, accent, pick, money = true }: { clu
           <Line label={t('grp_bar')} value={r.kinds.bar} />
           <Line label={t('grp_trainers')} value={r.kinds.trainers} />
           {r.given ? <Line label={t('ps_discounts', { n: r.givenN })} value={r.given} muted /> : null}
+          {r.fit ? <Line label={t('of_pay_line')} value={r.fit} /> : null}
           {money ? (
             <>
               <View style={styles.sep} />
@@ -163,8 +168,8 @@ export function PeriodSummary({ club: given, accent, pick, money = true }: { clu
                 <T type="body" style={{ fontWeight: '800' }}>
                   {t('ex_profit')}
                 </T>
-                <T type="body" color={r.revenue - r.spent >= 0 ? Colors.success : Colors.danger} style={{ fontWeight: '800' }}>
-                  {formatPrice(r.revenue - r.spent)}
+                <T type="body" color={r.revenue + r.fit - r.spent >= 0 ? Colors.success : Colors.danger} style={{ fontWeight: '800' }}>
+                  {formatPrice(r.revenue + r.fit - r.spent)}
                 </T>
               </Row>
             </>
