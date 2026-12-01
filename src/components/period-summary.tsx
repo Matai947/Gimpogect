@@ -141,7 +141,7 @@ export function PeriodSummary({ club: given, accent, pick, money = true }: { clu
               {t('ps_total', { from: show(from), to: show(to), n: r.days })}
             </T>
             <T type="display" color={accent} style={{ fontSize: 30, lineHeight: 36, textTransform: 'none' }}>
-              {formatPrice(r.revenue)}
+              {formatPrice(r.revenue + r.fit)}
             </T>
             <T type="small" color={Colors.textMuted}>
               {t('ps_checks', { n: r.checks })}
@@ -150,12 +150,12 @@ export function PeriodSummary({ club: given, accent, pick, money = true }: { clu
           </View>
           <Line label={t('rep_day_cash')} value={r.cash} />
           <Line label={t('rep_day_noncash')} value={r.nonCash} />
+          {r.fit ? <Line label={t('of_pay_line')} value={r.fit} /> : null}
           <View style={styles.sep} />
           <Line label={t('grp_plans')} value={r.kinds.plans} />
           <Line label={t('grp_bar')} value={r.kinds.bar} />
           <Line label={t('grp_trainers')} value={r.kinds.trainers} />
           {r.given ? <Line label={t('ps_discounts', { n: r.givenN })} value={r.given} muted /> : null}
-          {r.fit ? <Line label={t('of_pay_line')} value={r.fit} /> : null}
           {money ? (
             <>
               <View style={styles.sep} />
