@@ -28,14 +28,24 @@ function Ridge({ color, back }: { color: string; back: string }) {
 export function MemberPass() {
   const { t, tp, td } = useI18n();
   const m = useMembershipInfo();
-  const { freeEntry } = useApp();
+  const { freeEntry, membership } = useApp();
+  // the freeze is the client's own to see: frozen till when, or how much is left to use
+  const freezeLine = !m.active || !membership
+    ? ''
+    : m.frozen && membership.frozenUntil
+      ? t('pass_frozen_until', { date: formatDateLong(membership.frozenUntil) })
+      : membership.freezesLeft === 0
+        ? t('ms_freeze_used')
+        : membership.freezeDaysLeft > 0
+          ? t('ms_freeze_rule', { k: membership.freezesLeft ?? 1, n: Math.min(membership.freezeMax || membership.freezeDaysLeft, membership.freezeDaysLeft) })
+          : '';
   const active = m.active && !m.frozen;
   const bg = !m.active ? '#E9E4E6' : m.frozen ? '#DCE8F2' : Colors.accent;
   const ink = active ? Colors.onAccent : Colors.text;
   const inkSoft = active ? 'rgba(11,11,11,0.7)' : Colors.textSecondary;
 
   return (
-    <Pressable onPress={() => router.push(m.active || freeEntry ? '/qr' : '/membership')} style={({ pressed }) => [styles.pass, { backgroundColor: bg }, pressed && { transform: [{ scale: 0.985 }] }]}>
+    <Pressable onPress={() => router.push(m.frozen || !(m.active || freeEntry) ? '/membership' : '/qr')} style={({ pressed }) => [styles.pass, { backgroundColor: bg }, pressed && { transform: [{ scale: 0.985 }] }]}>
       <View style={styles.top}>
         <View style={{ flex: 1 }}>
           <T type="small" color={inkSoft} style={{ fontWeight: '600' }}>
@@ -55,11 +65,16 @@ export function MemberPass() {
             <T type="body" color={inkSoft} style={{ fontWeight: '700' }}>
               {t('visits_left_n', { n: m.visitsLeft })}
             </T>
-          ) : (
+          ) : m.active ? null : (
             <T type="title" color={ink} style={{ marginTop: 6 }}>
               {t('home_no_plan_title')}
             </T>
           )}
+          {freezeLine ? (
+            <T type="small" color={m.frozen ? Colors.info : inkSoft} style={{ fontWeight: '700', marginTop: 4 }}>
+              {`❄ ${freezeLine}`}
+            </T>
+          ) : null}
         </View>
         <View style={[styles.qr, { borderColor: active ? 'rgba(0,0,0,0.25)' : 'rgba(0,0,0,0.15)' }]}>
           <Ionicons name={m.active ? 'qr-code' : 'card-outline'} size={26} color={ink} />
@@ -78,7 +93,7 @@ export function MemberPass() {
           {m.active ? (m.frozen ? t('status_frozen') : t('home_valid_until', { date: m.endDate ? formatDateLong(m.endDate) : '—' })) : t('home_no_plan_sub')}
         </T>
         <T type="small" color={ink} style={{ fontWeight: '700' }}>
-          {m.active ? t('home_qr') : t('home_choose_plan')}
+          {m.frozen ? t('pass_unfreeze') : m.active ? t('home_qr') : t('home_choose_plan')}
         </T>
       </View>
 

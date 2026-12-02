@@ -84,6 +84,8 @@ export const kk: Record<TKey, string> = {
   of_pay_line: '1Fit (қолма-қолсыз, айлық төлем)',
   ask_name_title: 'Атыңызды жазыңыз',
   ask_name_hint: 'Әкімші сізді «Қонақ» деп көреді және таба алмайды. Атыңызды жазыңыз — ресепшнде сізді осылай таниды.',
+  pass_frozen_until: '{date} дейін тоқтатылған',
+  pass_unfreeze: 'Жалғастыру →',
   trainer_quals: 'Біліктілігі',
   dark_mode: 'Қараңғы фон',
   stk_tab: 'Қойма',

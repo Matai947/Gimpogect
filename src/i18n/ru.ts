@@ -85,6 +85,8 @@ export const ru = {
   of_pay_line: '1Fit (безнал, выплата за месяц)',
   ask_name_title: 'Впишите ваше имя',
   ask_name_hint: 'Администратор видит вас как «Гость» и не может найти. Впишите имя — так вас узнают на ресепшене.',
+  pass_frozen_until: 'Заморожен до {date} включительно',
+  pass_unfreeze: 'Разморозить →',
   trainer_quals: 'Квалификация',
   dark_mode: 'Тёмный фон',
   stk_tab: 'Склад',
