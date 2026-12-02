@@ -12,6 +12,7 @@ import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useApp, useI18n } from '@/store/app-context';
 
 import { signInDigits } from '@/lib/phone';
+import { realName } from '@/lib/real-name';
 
 function formatPhone(digits: string) {
   const d = digits.replace(/\D/g, '').slice(0, 10);
@@ -57,7 +58,7 @@ export default function AuthScreen() {
 
   const finish = async () => {
     setChecking(true);
-    const ok = await login(formatPhone(digits), name || t('guest'), password);
+    const ok = await login(formatPhone(digits), name.trim(), password);
     setChecking(false);
     if (ok) router.replace('/onboarding');
     else setError(t('auth_offline'));
@@ -167,7 +168,7 @@ export default function AuthScreen() {
                     {t('auth_rules_link')}
                   </T>
                 </Pressable>
-                <Button title={t('auth_start')} onPress={() => void finish()} disabled={checking || !agree} size="lg" icon="arrow-forward" />
+                <Button title={t('auth_start')} onPress={() => void finish()} disabled={checking || !agree || !realName(name)} size="lg" icon="arrow-forward" />
               </>
             )}
 

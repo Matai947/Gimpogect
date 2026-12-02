@@ -2,8 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { MemberPass } from '@/components/member-pass';
 import { ProductCard } from '@/components/product-card';
@@ -13,11 +13,13 @@ import { Colors, Radius, Spacing } from '@/constants/theme';
 import { activePromos } from '@/data/content';
 import { goalTip, goalTitle } from '@/data/fitness';
 import { clubById, clubHours, clubs, formatDateHuman, formatPrice, news, toISODate, occupancyLabel, sessionById, sessionStart, trainerById, trainers, planLength } from '@/data/mock';
+import { realName } from '@/lib/real-name';
 import { useApp, useCatalog, useFitnessProfile, useI18n, useMembershipInfo, usePlans, useVisitStats, useOccupancy } from '@/store/app-context';
 
 export default function HomeScreen() {
   const occOf = useOccupancy();
-  const { user, bookings, addToCart, coachPlan } = useApp();
+  const { user, bookings, addToCart, coachPlan, updateUser } = useApp();
+  const [myName, setMyName] = useState('');
   const membership = useMembershipInfo();
   const { t, tp, td } = useI18n();
   const plans = usePlans();
@@ -62,6 +64,16 @@ export default function HomeScreen() {
           </T>
         </Pressable>
       </View>
+
+      {/* a card saved as «Гость» asks for the name: the desk cannot tell such clients apart */}
+      {user && !realName(user.name) ? (
+        <View style={[styles.section, styles.askName]}>
+          <T type="subheading">{t('ask_name_title')}</T>
+          <T type="small" color={Colors.textSecondary}>{t('ask_name_hint')}</T>
+          <TextInput value={myName} onChangeText={setMyName} placeholder={t('auth_name_ph')} placeholderTextColor={Colors.textMuted} autoCapitalize="words" style={styles.askInput} />
+          <Button title={t('save')} disabled={!realName(myName)} onPress={() => updateUser({ name: myName.trim() })} />
+        </View>
+      ) : null}
 
       {/* Membership pass */}
       <View style={styles.section}>
@@ -374,6 +386,8 @@ function MiniStat({ value, unit, label, color }: { value: string; unit: string; 
 }
 
 const styles = StyleSheet.create({
+  askName: { gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.lg, borderWidth: 1.5, borderColor: Colors.accent, backgroundColor: Colors.surface },
+  askInput: { height: 46, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, paddingHorizontal: 12, fontSize: 16, color: Colors.text, backgroundColor: Colors.background },
   header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three, paddingTop: Spacing.two, paddingBottom: Spacing.three },
   clubPill: {
     flexDirection: 'row',

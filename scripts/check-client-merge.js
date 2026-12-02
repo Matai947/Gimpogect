@@ -187,6 +187,13 @@ const call = (op, body) => send('POST', op, body, { 'x-code': 'owner-test' });
   await asBoss('onefit-pay', { clubId: 'c1', month: '2026-11', amount: 0 });
   assert.equal(settings.get('onefitpay:2026-11:c1'), undefined, '0 did not remove the sum');
   console.log('ok: the 1Fit payout is typed by the manager');
+
+  // a new account needs a real name, not «Гость»
+  const newAccount = (name) => send('POST', 'register', { id: 'u_77019998877', phone: '+7 701 999 88 77', password: '123456', homeClubId: 'c1', name }, {});
+  assert.equal((await newAccount('Гость')).code, 400, 'an account called «Гость» was made');
+  assert.equal((await newAccount('')).code, 400, 'an account without a name was made');
+  assert.equal((await newAccount('Айгерим')).code, 200);
+  console.log('ok: a new account comes with a real name');
 })().catch((e) => {
   console.error(e.message);
   process.exit(1);

@@ -82,6 +82,8 @@ export const en: Record<TKey, string> = {
   of_pay_fix: 'Correct the sum, ₸ (0 — remove)',
   of_pay_hint: 'At the month end type what 1Fit paid each club (from the 1Fit statement). It goes into the period income and profit.',
   of_pay_line: '1Fit (non-cash, monthly payout)',
+  ask_name_title: 'Type your name',
+  ask_name_hint: 'The front desk sees you as «Guest» and cannot find you. Type your name so the desk knows you.',
   trainer_quals: 'Qualifications',
   dark_mode: 'Dark mode',
   stk_tab: 'Stock',

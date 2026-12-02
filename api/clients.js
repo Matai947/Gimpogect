@@ -687,6 +687,9 @@ async function handler(req, res) {
         // A new account must set its password right away.
         const password = String(body.password ?? '');
         if (password.length < 6) return res.status(400).json({ error: 'short password' });
+        // A new account comes with a real name: a card called «Гость» tells the desk nothing.
+        const nm = str(body.name, 60);
+        if (nm.length < 2 || ['гость', 'guest', 'қонақ'].includes(nm.toLowerCase())) return res.status(400).json({ error: 'name required' });
         prev = { id, since: new Date().toISOString().slice(0, 10), passHash: hashPassword(password) };
       }
       const given = str(body.name, 60);
