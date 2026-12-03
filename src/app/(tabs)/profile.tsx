@@ -159,7 +159,7 @@ export default function ProfileScreen() {
         <Card padded={false}>
           <ListRow icon="logo-whatsapp" title={t('support')} subtitle={`${t('whatsapp')} • ${homeClub?.phone ?? ''}`} onPress={() => openWhatsApp(homeClub?.phone ?? '')} />
           <Divider />
-          <ListRow icon="document-text-outline" title={t('rules')} onPress={() => Alert.alert(t('documents'), t('rules_alert'))} />
+          <ListRow icon="document-text-outline" title={t('rules')} onPress={() => router.push('/rules')} />
           <Divider />
           <ListRow icon="id-card-outline" title={t('staff_mode_row')} subtitle={t('staff_mode_row_sub')} onPress={() => router.push(staff ? '/staff' : '/staff-login')} />
           <Divider />
