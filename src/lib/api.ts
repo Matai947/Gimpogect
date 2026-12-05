@@ -66,6 +66,16 @@ export const freezeRemote = async (id: string, days: number, auth: { token?: str
 export const fetchMyMembership = (id: string, token: string) => call<RemoteMe>('me', { query: `&id=${id}`, token });
 /** The days a client came: `token` for the client's own app, `code` for the desk. */
 export type MemberVisit = { d: string; c: string; ts: number; onefit: boolean };
+/** The card's whole history for the desk. `log`: what was done to the card (freeze, unfreeze, reset, edit, rename). */
+export type CardEvent = { ts: number; t: 'freeze' | 'unfreeze' | 'reset' | 'edit' | 'rename'; by: string; days?: number; until?: string; back?: number; plan?: string; end?: string; visits?: number; from?: string; to?: string };
+export type MemberHistory = {
+  visits: { ts: number; club: string; kind: string }[];
+  sales: { id: string; ts: number; kind: string; title: string; amount: number; method: string; clubId: string; staff: string; refunded?: number; disc?: number }[];
+  log: CardEvent[];
+  fixes: { ts: number; by: string; from: string; to: string; toEnd?: string; reason: string }[];
+  moves: { ts: number; from: string; to: string; staff: string }[];
+};
+export const fetchMemberHistory = (code: string, id: string) => call<MemberHistory>('member-history', { code, query: `&id=${encodeURIComponent(id)}` });
 export const fetchMemberVisits = async (id: string, auth: { token?: string; code?: string }) => (await call<{ visits: MemberVisit[] }>('member-visits', { query: `&id=${id}`, token: auth.token, code: auth.code }))?.visits ?? null;
 
 /** A fresh single-use proof for the client's own QR (valid 90 seconds). */

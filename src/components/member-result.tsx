@@ -13,6 +13,7 @@ import { DeleteClient } from '@/components/delete-client';
 import { RenameClient } from '@/components/rename-client';
 import { RephoneClient } from '@/components/rephone-client';
 import { FreeEntry } from '@/components/free-entry';
+import { ClientHistory } from '@/components/client-history';
 import { ClientSales } from '@/components/client-sales';
 import { VisitCalendar } from '@/components/visit-calendar';
 import { DAY_ONLY_UNTIL, clubs, clubById, clubHour, formatDateHuman, formatDateLong, formatPrice, trainerById } from '@/data/mock';
@@ -495,6 +496,7 @@ export function MemberResult({ member: snapshot, onDone, compact }: { member: Me
               </T>
             )
           ) : null}
+          {!member.isSelf ? <ClientHistory id={member.id} accent={StaffAccent} /> : null}
           {member.params ? <Fact label={t('my_params')} value={member.params} /> : null}
           {member.bookingsToday ? <Fact label={t('fact_bookings_today')} value={String(member.bookingsToday)} accent /> : null}
           {member.ordersReady ? <Fact label={t('fact_orders_ready')} value={String(member.ordersReady)} accent /> : null}

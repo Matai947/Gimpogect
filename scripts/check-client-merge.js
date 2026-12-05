@@ -31,6 +31,7 @@ global.fetch = async (url, init = {}) => {
   }
   if (path === 'visits') {
     const who = (q.get('member') || '').replace(/^eq\./, '');
+    if (!init.method) return ok(q.get('offset') && q.get('offset') !== '0' ? [] : visits.filter((v) => v.member === who));
     if (init.method === 'POST') visits.push(JSON.parse(init.body));
     if (init.method === 'PATCH') visits.filter((v) => v.member === who).forEach((v) => (v.member = JSON.parse(init.body).member));
     return ok();
@@ -194,6 +195,15 @@ const call = (op, body) => send('POST', op, body, { 'x-code': 'owner-test' });
   assert.equal((await newAccount('')).code, 400, 'an account without a name was made');
   assert.equal((await newAccount('Айгерим')).code, 200);
   console.log('ok: a new account comes with a real name');
+
+  // what is done to a card stays on its history, and the desk reads it whole
+  assert.equal((await asBoss('reset-password', { id: 'u_77019998877' })).code, 200);
+  assert.equal((await asBoss('client-rename', { id: 'u_77019998877', name: 'Айгерим Сапарова' })).code, 200);
+  const hist = await send('GET', 'member-history', null, { 'x-code': bossT }, { id: 'u_77019998877' });
+  assert.equal(hist.code, 200, JSON.stringify(hist));
+  assert.deepEqual(hist.d.log.map((e) => e.t), ['rename', 'reset'], 'the card history lost a step');
+  assert.equal(hist.d.log[0].by, 'Управ');
+  console.log('ok: the card keeps its history');
 })().catch((e) => {
   console.error(e.message);
   process.exit(1);

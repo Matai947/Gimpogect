@@ -377,7 +377,9 @@ const trainerFrom = async (req) => {
 };
 
 const account = (c) => (c ? { freeEntry: !!c.freeEntry, membership: c.membership ?? null, name: c.name ?? null, homeClubId: c.homeClubId ?? null, profile: c.profile ?? null } : null);
-const publicClient = ({ passHash: _p, passReset: _r, ...c }) => c;
+const publicClient = ({ passHash: _p, passReset: _r, log: _l, ...c }) => c;
+// The card's own history (freezes, a dropped password, a corrected pass, a new name): newest first, the last 60 kept.
+const withLog = (c, ev) => ({ ...c, log: [{ ts: Date.now(), ...ev }, ...(c.log || [])].slice(0, 60) });
 
 // Freeze rule of the built-in plans (days in one freeze, freezes per pass); edited and custom plans come from the content.
 const BUILTIN_FREEZE = { i1: [5, 1], i2: [5, 1], i3: [5, 1], i4: [5, 1], i5: [5, 1], i6: [7, 1], i7: [10, 1], i8: [7, 2] };
@@ -721,6 +723,26 @@ async function handler(req, res) {
       const rows = await pageAll(`visits?select=ts,club,kind&member=eq.${encodeURIComponent(id)}&kind=neq.out&ts=gte.${Date.now() - 400 * 86400000}&order=ts.desc`);
       return res.status(200).json({ visits: rows.map((v) => ({ d: dayOf(v.ts), c: v.club, ts: v.ts, onefit: v.kind === 'onefit' })) });
     }
+    // The card's whole history for the desk: visits, purchases and refunds, and what was done to the card.
+    if (req.method === 'GET' && op === 'member-history') {
+      if (!authed()) return res.status(401).json({ error: 'auth' });
+      const id = str(req.query.id, 20);
+      if (!ID.test(id)) return res.status(400).json({ error: 'bad id' });
+      const since = Date.now() - 400 * 86400000;
+      const [c, visits, sales] = await Promise.all([
+        read(id),
+        pageAll(`visits?select=ts,club,kind&member=eq.${encodeURIComponent(id)}&ts=gte.${since}&order=ts.desc`),
+        pageAll(`sales?select=data&${enc('data->>memberId')}=eq.${encodeURIComponent(id)}&ts=gte.${since}&order=ts.desc`),
+      ]);
+      if (!c) return res.status(404).json({ error: 'unknown client' });
+      return res.status(200).json({
+        visits,
+        sales: sales.map(({ data: x }) => ({ id: x.id, ts: x.ts, kind: x.kind, title: x.title, amount: x.amount, method: x.method, clubId: x.clubId, staff: x.staff, refunded: x.refunded, disc: x.disc })),
+        log: c.log || [],
+        fixes: c.planFixes || [],
+        moves: c.moves || [],
+      });
+    }
     if (req.method === 'GET' && op === 'me') {
       const id = str(req.query.id, 20);
       if (!ID.test(id)) return res.status(400).json({ error: 'bad id' });
@@ -761,7 +783,9 @@ async function handler(req, res) {
         const { frozenUntil: _f, ...rest } = m;
         next = { ...rest, endDate: plusDays(m.endDate, -back), freezeDaysLeft: (m.freezeDaysLeft || 0) + back, freezesLeft, freezeMax };
       }
-      await write(id, { ...c, membership: next });
+      const who = tokenOwner(req) === id ? 'client' : staffName('');
+      const ev = op === 'freeze' ? { t: 'freeze', by: who, days: Math.round(Number(body.days)), until: next.frozenUntil } : { t: 'unfreeze', by: who, back: next.freezeDaysLeft - (m.freezeDaysLeft || 0) };
+      await write(id, withLog({ ...c, membership: next }, ev));
       return res.status(200).json({ ok: true, membership: next });
     }
 
@@ -937,7 +961,7 @@ async function handler(req, res) {
       const prev = await read(id);
       if (!prev) return res.status(404).json({ error: 'unknown client' });
       const { passHash: _p, ...rest } = prev;
-      await write(id, { ...rest, passReset: true });
+      await write(id, withLog({ ...rest, passReset: true }, { t: 'reset', by: staffName('') }));
       // a client locked out by wrong tries can sign in right after the desk unlocks them
       await sb(`settings?key=eq.${enc('client:' + id)}`, { method: 'PATCH', headers: { prefer: 'return=minimal' }, body: JSON.stringify({ data: { fails: 0, lockUntil: 0 } }) });
       return res.status(200).json({ ok: true });
@@ -969,7 +993,9 @@ async function handler(req, res) {
       if (membership.planId === 'trial') return res.status(410).json({ error: 'trial removed' });
       // A plan given at the desk replaces a pass that was waiting for its first entry.
       const { pending: _waiting, ...current } = prev;
-      await write(id, { ...current, membership, ...(membership.planId === 'trial' ? { trialUsed: true } : {}), ...(gid ? { grantIds: [gid, ...(prev.grantIds || [])].slice(0, 30) } : {}) });
+      const card = { ...current, membership, ...(membership.planId === 'trial' ? { trialUsed: true } : {}), ...(gid ? { grantIds: [gid, ...(prev.grantIds || [])].slice(0, 30) } : {}) };
+      // a manager's correction of a running pass is on the card's history; a sale is in the books already
+      await write(id, op === 'membership-edit' ? withLog(card, { t: 'edit', by: staffName(''), plan: membership.planId, end: membership.endDate, ...(membership.visitsLeft !== undefined ? { visits: membership.visitsLeft } : {}) }) : card);
       return res.status(200).json({ ok: true });
     }
 
@@ -1417,7 +1443,7 @@ async function handler(req, res) {
       if (!/^[A-Za-z0-9_-]{2,20}$/.test(id) || name.length < 2 || /[<>�]/.test(name)) return res.status(400).json({ error: 'bad data' });
       const c = await read(id);
       if (!c) return res.status(404).json({ error: 'no client' });
-      await write(id, { ...c, name, nameByStaff: true });
+      await write(id, withLog({ ...c, name, nameByStaff: true }, { t: 'rename', by: staffName(''), from: c.name, to: name }));
       return res.status(200).json({ ok: true });
     }
     // A client card made by mistake or twice: off the lists. The card is kept aside (deleted:<id>) so it can be brought back; the payments stay in the books.
