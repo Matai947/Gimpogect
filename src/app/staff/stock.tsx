@@ -133,6 +133,9 @@ export default function StaffStock() {
   };
 
   const start = (m: Mode) => {
+    // one start count and one end count a day: a second one would hide the first one's shortage; the manager may recount
+    const done = revisions.find((r) => r.kind === m && dmy(r.ts) === dmy(today()));
+    if (done && !canManage) return setMsg({ text: t(m === 'start' ? 'stk_once_start' : 'stk_once_end', { time: hm(done.ts), staff: done.staff }), bad: true });
     setMode(m);
     setTyped({});
     setMsg(null);

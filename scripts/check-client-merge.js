@@ -204,6 +204,15 @@ const call = (op, body) => send('POST', op, body, { 'x-code': 'owner-test' });
   assert.deepEqual(hist.d.log.map((e) => e.t), ['rename', 'reset'], 'the card history lost a step');
   assert.equal(hist.d.log[0].by, 'Управ');
   console.log('ok: the card keeps its history');
+
+  // one shift start count a day per club for an admin; the manager may recount
+  const deskT = await token('333333');
+  const count = (tok) => send('POST', 'stock-revision', { clubId: 'c2', staff: 'x', kind: 'start', counts: [{ id: 'p1', n: 5, name: 'Вода', price: 300 }] }, { 'x-code': tok });
+  assert.equal((await count(deskT)).code, 200);
+  const again = await count(deskT);
+  assert.equal(again.code, 409, 'an admin counted the shift start twice');
+  assert.equal((await count(bossT)).code, 200, 'the manager could not recount');
+  console.log('ok: one shift start count a day');
 })().catch((e) => {
   console.error(e.message);
   process.exit(1);

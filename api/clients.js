@@ -1291,6 +1291,16 @@ async function handler(req, res) {
       const rows = Array.isArray(body.counts) ? body.counts.slice(0, 1000) : [];
       const counts = (await withCatalog(rows.map((r) => ({ id: str(r && r.id, 24), n: int(r && r.n, 100000), name: str(r && r.name, 120), price: int(r && r.price, 100000000) })))).filter((r) => /^[A-Za-z0-9_-]{1,24}$/.test(r.id) && !/[<>]/.test(r.name));
       if (!counts.length || !(await validClub(body.clubId))) return res.status(400).json({ error: 'bad data' });
+      // One «Приём смены» and one «Остаток» a day per club: a second count would hide the first one's shortage.
+      // Only the manager counts again.
+      const kind = body.kind === 'start' || body.kind === 'end' ? body.kind : '';
+      if (!manages()) {
+        if (!kind) return res.status(400).json({ error: 'update the app' });
+        const dayStart = Date.parse(dayOf(Date.now()) + 'T00:00:00Z') - 5 * 3600000;
+        const today = await pageAll(`settings?select=data&key=like.revision:*&${enc('data->>ts')}=gte.${dayStart}`);
+        const done = today.map((r) => r.data).find((r) => r.clubId === body.clubId && r.kind === kind && r.ts >= dayStart);
+        if (done) return res.status(409).json({ error: 'counted today', ts: done.ts, staff: done.staff });
+      }
       const lines = [];
       const ok = await editStock((all) => {
         const shelf = (all[body.clubId] = all[body.clubId] || {});

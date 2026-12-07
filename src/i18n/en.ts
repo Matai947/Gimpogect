@@ -107,6 +107,8 @@ export const en: Record<TKey, string> = {
   ch_edit: 'Pass changed: «{plan}» until {date}',
   ch_fix: 'Pass replaced: «{from}» → «{to}»',
   ch_move: 'Moved: {from} → {to}',
+  stk_once_start: 'The shift start count today was already made at {time} ({staff}). Only the manager can recount — the shortage of the first count stays.',
+  stk_once_end: 'The end-of-shift count today was already saved at {time} ({staff}). Only the manager can recount.',
   trainer_quals: 'Qualifications',
   dark_mode: 'Dark mode',
   stk_tab: 'Stock',
