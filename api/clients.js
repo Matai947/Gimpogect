@@ -1300,6 +1300,9 @@ async function handler(req, res) {
         const today = await pageAll(`settings?select=data&key=like.revision:*&${enc('data->>ts')}=gte.${dayStart}`);
         const done = today.map((r) => r.data).find((r) => r.clubId === body.clubId && r.kind === kind && r.ts >= dayStart);
         if (done) return res.status(409).json({ error: 'counted today', ts: done.ts, staff: done.staff });
+        // two counts sent at the same moment: the day's marker row is unique, so only one of them gets it
+        const marked = await sb('settings', { method: 'POST', headers: { prefer: 'return=minimal' }, body: JSON.stringify({ key: `revlock:${body.clubId}:${kind}:${dayOf(Date.now())}`, data: { ts: Date.now() } }) }).then(() => true, () => false);
+        if (!marked) return res.status(409).json({ error: 'counted today' });
       }
       const lines = [];
       const ok = await editStock((all) => {
