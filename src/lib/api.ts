@@ -27,6 +27,14 @@ export const onTokenRefused = (f: (() => void) | null) => {
   tokenRefused = f;
 };
 
+/** Called when the server no longer takes the staff sign-in (it lasts 30 days, and a new code ends it): the desk is
+ *  signed out and asked for the code again, instead of showing empty lists. */
+let staffRefused: (() => void) | null = null;
+export const onStaffRefused = (f: (() => void) | null) => {
+  staffRefused = f;
+};
+let staffChecking = false;
+
 async function raw(op: string, init?: Init): Promise<{ status: number; data: unknown }> {
   try {
     const res = await fetch(`${BASE}/api/clients?op=${op}${init?.query ?? ''}`, {
@@ -37,6 +45,14 @@ async function raw(op: string, init?: Init): Promise<{ status: number; data: unk
     const at = Date.parse(res.headers.get('date') ?? '');
     if (at) skew = at - Date.now();
     if (res.status === 401 && init?.token) tokenRefused?.();
+    // a staff request refused: ask the server who this is; only a refused sign-in (not a refused op) signs the desk out
+    if (res.status === 401 && init?.code && op !== 'whoami' && !staffChecking) {
+      staffChecking = true;
+      void raw('whoami', { code: init.code }).then((w) => {
+        staffChecking = false;
+        if (w.status === 401) staffRefused?.();
+      });
+    }
     return { status: res.status, data: await res.json().catch(() => null) };
   } catch {
     return { status: 0, data: null };

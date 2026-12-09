@@ -9,7 +9,7 @@ import { applyContent, promoByCode, promoDiscount, type Content, type ContentSec
 import { addDays, applyClubConfig, planById, plans, sessionById, toISODate, type ClubConfig, clubCapacity } from '@/data/mock';
 import { MEMBER_DISCOUNT, PROMO_CODES, products as baseProducts, type Product, shopCategories } from '@/data/shop';
 import { pluralForm, setCurrentLang, tData, translate, type Lang, type TKey } from '@/i18n';
-import { trainerLoginRemote, checkinRemote, clientMove, clientDelete, clientRename, type RemoteMembership, checkoutRemote, fetchClients, fetchClubs, fetchContent, saveClubs, saveContentRemote, fetchSales, postSale, fetchMyMembership, fetchMemberVisits, fetchOccupancy, editMembershipRemote, grantRemoteOnce, planFixRemote, loginClient, registerClient, type RemoteClient, serverNow, freezeRemote, onTokenRefused, fetchWhoami } from '@/lib/api';
+import { trainerLoginRemote, checkinRemote, clientMove, clientDelete, clientRename, type RemoteMembership, checkoutRemote, fetchClients, fetchClubs, fetchContent, saveClubs, saveContentRemote, fetchSales, postSale, fetchMyMembership, fetchMemberVisits, fetchOccupancy, editMembershipRemote, grantRemoteOnce, planFixRemote, loginClient, registerClient, type RemoteClient, serverNow, freezeRemote, onTokenRefused, onStaffRefused, fetchWhoami } from '@/lib/api';
 import { setRuntimeApiKey, type ChatMessage, type WeekPlan } from '@/lib/coach';
 
 export type Membership = {
@@ -99,6 +99,7 @@ type State = {
   memberGrants: Record<string, { planId: string; endDate: string }>; // plans issued by staff to mock members
   hydrated: boolean;
   sessionExpired?: boolean; // the server refused the saved sign-in: the sign-in screen says why
+  staffExpired?: boolean; // the same for the staff code
 };
 
 /** Catalog = base products with staff edits, plus staff-created ones. */
@@ -443,6 +444,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
     return () => onTokenRefused(null);
   }, []);
+  // the staff sign-in ran out (30 days) or its code was changed: back to the code screen, which says why
+  useEffect(() => {
+    onStaffRefused(() => setState((s) => (s.staffCode ? { ...s, staff: null, owner: false, staffCode: '', staffExpired: true } : s)));
+    return () => onStaffRefused(null);
+  }, []);
 
   const logout = useCallback(() => {
     setRuntimeApiKey(null);
@@ -459,11 +465,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   /* ---------- staff mode ---------- */
 
   const staffLogin = useCallback((name: string, clubId: string, code: string, role: 'admin' | 'manager') => {
-    setState((s) => ({ ...s, staffCode: code, staff: { name, clubId, since: toISODate(new Date()), role } }));
+    setState((s) => ({ ...s, staffCode: code, staffExpired: false, staff: { name, clubId, since: toISODate(new Date()), role } }));
   }, []);
 
   const staffLogout = useCallback(() => setState((s) => ({ ...s, staff: null, staffCode: s.owner ? s.staffCode : '' })), []);
-  const ownerLogin = useCallback((code: string, accountant?: boolean) => setState((s) => ({ ...s, owner: true, accountant: !!accountant, staffCode: code })), []);
+  const ownerLogin = useCallback((code: string, accountant?: boolean) => setState((s) => ({ ...s, owner: true, accountant: !!accountant, staffCode: code, staffExpired: false })), []);
   const ownerLogout = useCallback(() => setState((s) => ({ ...s, owner: false, accountant: false, staffCode: s.staff ? s.staffCode : '' })), []);
 
   const setStaffClub = useCallback((clubId: string) => setState((s) => (s.staff ? { ...s, staff: { ...s.staff, clubId } } : s)), []);

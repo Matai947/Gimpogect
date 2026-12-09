@@ -14,7 +14,7 @@ import { staffLoginRemote } from '@/lib/api';
 import { useApp, useI18n } from '@/store/app-context';
 
 export default function StaffLoginScreen() {
-  const { staffLogin, ownerLogin, staff } = useApp();
+  const { staffLogin, ownerLogin, staff, staffExpired } = useApp();
   const { t } = useI18n();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -79,9 +79,9 @@ export default function StaffLoginScreen() {
                 autoFocus
               />
             </View>
-            {error ? (
+            {error || staffExpired ? (
               <T type="small" color={Colors.danger}>
-                {error}
+                {error ?? t('staff_expired')}
               </T>
             ) : null}
 
